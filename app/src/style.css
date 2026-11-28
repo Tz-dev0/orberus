@@ -288,8 +288,7 @@ h1 {
 }
 
 .profile.enter .who,
-.profile.enter .go,
-.profile.enter .default-tag {
+.profile.enter .go {
   animation: rise 0.24s var(--ease) backwards;
   animation-delay: calc(min(var(--i, 0), 16) * var(--step) * 2 + 70ms);
 }
@@ -298,8 +297,7 @@ h1 {
 .profile,
 .go,
 .menu-item,
-.remove,
-.set-default {
+.remove {
   transition:
     background-color 0.12s ease-out,
     color 0.12s ease-out,
@@ -362,11 +360,6 @@ h1 {
   border: 1.5px solid color-mix(in srgb, var(--hue) 70%, transparent);
 }
 
-/* When the default moves to another profile, the ring closes in on it. */
-.profile:has(.default-tag.enter) .seal::before {
-  animation: stamp 0.4s var(--spring) backwards;
-}
-
 /* While a click is being answered (the folder picker is open), rings
    leave the seal like ripples. */
 .profile:has(.go.busy) .seal::after {
@@ -394,9 +387,8 @@ h1 {
 
 .name-line {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0 6px;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -433,12 +425,6 @@ h1 {
   display: grid;
   justify-items: end;
   padding: 5px 8px 5px 0;
-}
-
-.profile-management {
-  display: flex;
-  align-items: center;
-  gap: 2px;
 }
 
 .profile-launch {
@@ -512,45 +498,20 @@ h1 {
   background: var(--hover);
 }
 
-.default-tag {
-  font-size: 11px;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
 /* Keep the layout stable when these actions appear on hover or focus. */
-.set-default,
 .remove {
   opacity: 0;
   pointer-events: none;
-}
-
-.set-default {
-  flex: none;
-  font-size: 11px;
-  color: var(--muted);
-  padding: 3px 6px;
-  border-radius: 5px;
-  white-space: nowrap;
-}
-
-.profile:hover :is(.set-default, .remove),
-.profile:focus-within :is(.set-default, .remove) {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.set-default:hover {
-  color: var(--text);
-  background: var(--hover);
-}
-
-/* The bin opens the profile removal confirmation. */
-.remove {
   flex: none;
   display: flex;
   padding: 4px;
   border-radius: 5px;
+}
+
+.profile:hover .remove,
+.profile:focus-within .remove {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .remove:hover {
@@ -1468,6 +1429,68 @@ h2 {
 }
 
 /* -------------------------------------------------------- notices and menu */
+
+.settings-header {
+  padding-inline-start: 4px;
+}
+
+.settings-header h1 {
+  color: var(--text);
+  font-size: 13px;
+}
+
+.settings-back {
+  padding: 4px;
+  border-radius: 5px;
+}
+
+.settings-back:hover {
+  background: var(--hover);
+}
+
+.settings-back .icon {
+  display: block;
+  transform: rotate(180deg);
+}
+
+.settings-page {
+  padding: 0 4px 4px;
+}
+
+.settings-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 8px;
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings-choice label {
+  font-weight: 600;
+}
+
+.settings-select {
+  width: 100%;
+  font: inherit;
+  color: var(--text);
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 3px 5px;
+}
+
+.settings-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.settings-page .menu-item {
+  width: 100%;
+  min-height: 30px;
+}
 
 .notice {
   margin: 2px 2px 6px;

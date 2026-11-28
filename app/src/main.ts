@@ -123,24 +123,30 @@ function hue(name: string): string {
  *  click cannot open two terminals. */
 function onClick(node: HTMLButtonElement, action: () => Promise<void>): void {
   node.type = "button";
-  node.addEventListener("click", async () => {
-    node.disabled = true;
-    // Shown while the action runs: a profile's seal pulses until the
-    // folder picker has answered.
-    node.classList.add("busy");
-    pending += 1;
-    errorText = "";
-    try {
-      await action();
-    } catch (error) {
-      errorText = String(error);
-      errorAt = Date.now();
-    } finally {
-      pending -= 1;
-      node.disabled = false;
-    }
-    await refresh();
-  });
+  node.addEventListener("click", () => void runAction(node, action));
+}
+
+async function runAction(
+  node: HTMLButtonElement | HTMLSelectElement,
+  action: () => Promise<void>,
+): Promise<void> {
+  const keepFocus = node.id.startsWith("settings-") && node === document.activeElement;
+  node.disabled = true;
+  node.classList.add("busy");
+  pending += 1;
+  errorText = "";
+  try {
+    await action();
+  } catch (error) {
+    errorText = String(error);
+    errorAt = Date.now();
+  } finally {
+    pending -= 1;
+    node.disabled = false;
+    node.classList.remove("busy");
+    if (keepFocus && node.isConnected && document.activeElement === document.body) node.focus();
+  }
+  await refresh();
 }
 
 // How many actions are running. A folder picker takes the focus away
@@ -340,11 +346,6 @@ function profileRow(profile: Profile, overview: Overview): HTMLElement {
     plan.title = t("planHint", { plan: profile.plan });
     title.append(plan);
   }
-  if (profile.isDefault) {
-    const tag = keyed(el("span", "default-tag", t("defaultProfile")), `default:${profile.name}`);
-    tag.title = t("defaultHint");
-    title.append(tag);
-  }
   who.append(title);
   if (profile.account || hasClaude) {
     const account = el("span", "account", profile.account ?? t("notSignedIn"));
@@ -358,15 +359,6 @@ function profileRow(profile: Profile, overview: Overview): HTMLElement {
   if (overview.installedTools.length > 0) {
     actions.append(profileLaunch(profile.name, overview.installedTools));
   }
-  const management = el("div", "profile-management");
-  if (!profile.isDefault) {
-    // Words and not an icon: an icon alone did not say what it would do.
-    const set = el("button", "set-default", t("setDefault"));
-    set.title = t("setDefaultHint", { name: profile.name });
-    onClick(set, () => api.setDefault(profile.name));
-    management.append(set);
-  }
-
   // Nothing is removed on this click: the row first asks to confirm.
   const remove = el("button", "remove");
   remove.type = "button";
@@ -378,8 +370,7 @@ function profileRow(profile: Profile, overview: Overview): HTMLElement {
     closeForm();
     render(overview);
   });
-  management.append(remove);
-  actions.append(management);
+  actions.append(remove);
   row.append(actions);
   return row;
 }
@@ -794,7 +785,8 @@ function header(): HTMLElement {
 /** A line of the menu at the bottom, with its keyboard shortcut. */
 function menuItem(label: string, keys: string, action: () => Promise<void>): HTMLElement {
   const item = el("button", "menu-item");
-  item.append(el("span", "", label), el("kbd", "", keys));
+  item.append(el("span", "", label));
+  if (keys) item.append(el("kbd", "", keys));
   onClick(item, action);
   return item;
 }
@@ -1352,75 +1344,6 @@ function usageSection(read: UsageOverview, overview: Overview): HTMLElement {
   return section;
 }
 
-// The terminal apps that can be chosen, read when the section unfolds.
-let terminalOpen = false;
-let terminalList: Terminal[] | null = null;
-
-/** Which terminal app "Open…" starts Claude Code in. Folded, it names the
- *  one in use. */
-function terminalSection(overview: Overview): HTMLElement {
-  const section = el("section", "storage-section");
-  section.append(
-    foldLine(
-      "terminal",
-      t("terminal"),
-      t("terminalHint"),
-      terminalOpen,
-      overview.terminal ?? t("systemDefault"),
-      () => {
-        terminalOpen = !terminalOpen;
-        terminalList = null;
-        render(overview);
-        if (!terminalOpen) return;
-        void api.terminals().then((found) => {
-          terminalList = found;
-          render(overview);
-        });
-      },
-    ),
-  );
-  if (!terminalOpen) return section;
-
-  const list = el("ul", "storage");
-  if (!terminalList) {
-    list.append(el("li", "talks-note", t("lookingTerminals")));
-    section.append(list);
-    return section;
-  }
-  const choice = (label: string, hint: string, selected: boolean, path: string | null) => {
-    const item = keyed(el("li", "storage-item"), `terminal:${path ?? ""}`);
-    const row = el("button", "storage-row storage-pick pick-row");
-    row.setAttribute("role", "menuitemradio");
-    row.setAttribute("aria-checked", String(selected));
-    row.title = hint;
-    const check = el("span", "pick-mark", selected ? "✓" : "");
-    if (selected) keyed(check, `picked:${path ?? ""}`);
-    row.append(check, el("span", "pick-name", label));
-    if (selected) {
-      row.type = "button";
-    } else {
-      onClick(row, async () => {
-        await api.setTerminal(path);
-        terminalList = await api.terminals();
-      });
-    }
-    item.append(row);
-    return item;
-  };
-  list.append(
-    choice(
-      t("systemDefault"),
-      t("systemDefaultHint"),
-      !terminalList.some((terminal) => terminal.selected),
-      null,
-    ),
-    ...terminalList.map((terminal) => choice(terminal.name, terminal.path, terminal.selected, terminal.path)),
-    el("li", "talks-note", t("terminalsNote")),
-  );
-  section.append(list);
-  return section;
-}
-
 // Which profile Claude Desktop is on, read after the list. No profile in
 // it on a Mac without Claude Desktop.
 let desktopOpen = false;
@@ -1673,17 +1596,108 @@ function legalLine(overview: Overview | null): HTMLElement {
   return line;
 }
 
+let settingsOpen = false;
+let settingsFocus: string | null = null;
+
+function showSettings(open: boolean): void {
+  if (settingsOpen === open) return;
+  settingsOpen = open;
+  settingsFocus = open ? "settings-back" : "settings-open";
+  void refresh();
+}
+
+function settingsHeader(): HTMLElement {
+  const top = el("header", "settings-header");
+  const back = el("button", "settings-back");
+  back.id = "settings-back";
+  back.type = "button";
+  back.setAttribute("aria-label", t("backToProfiles"));
+  back.title = t("backToProfiles");
+  back.append(icon("chevron"));
+  back.addEventListener("click", () => showSettings(false));
+  top.append(back, el("h1", "", t("settings")));
+  return top;
+}
+
+function settingsChoice(
+  id: string,
+  label: string,
+  description: string,
+  options: { label: string; value: string; disabled?: boolean }[],
+  selected: string,
+  save: (value: string) => Promise<void>,
+): HTMLElement {
+  const row = el("div", "settings-choice");
+  const title = el("label", "", label);
+  const detail = el("p", "settings-hint", description);
+  const select = el("select", "settings-select");
+  select.id = id;
+  title.htmlFor = id;
+  detail.id = `${id}-hint`;
+  select.setAttribute("aria-describedby", detail.id);
+  for (const option of options) {
+    const item = el("option", "", option.label);
+    item.value = option.value;
+    item.disabled = option.disabled ?? false;
+    select.append(item);
+  }
+  select.value = selected;
+  select.disabled = options.every((option) => option.disabled);
+  select.addEventListener("change", () => {
+    const value = select.value;
+    void runAction(select, () => save(value));
+  });
+  row.append(title, select, detail);
+  return row;
+}
+
+function settingsPage(overview: Overview | null, terminals: Terminal[] | null): HTMLElement {
+  const main = el("main", "settings-page");
+  if (overview) {
+    const profiles = overview.profiles.map(({ name }) => ({ label: name, value: name }));
+    const defaultName = overview.profiles.find((profile) => profile.isDefault)?.name ?? "";
+    const noDefault = {
+      label: t(profiles.length ? "noDefaultProfile" : "noProfiles"),
+      value: "",
+      disabled: true,
+    };
+    main.append(settingsChoice(
+      "settings-profile", t("defaultProfile"), t("defaultHint"),
+      defaultName ? profiles : [noDefault, ...profiles], defaultName, api.setDefault,
+    ));
+    if (terminals) {
+      main.append(settingsChoice(
+        "settings-terminal", t("terminal"), t("terminalHint"),
+        [{ label: t("systemDefault"), value: "" }, ...terminals.map(({ name, path }) => ({ label: name, value: path }))],
+        terminals.find((terminal) => terminal.selected)?.path ?? "",
+        (value) => api.setTerminal(value || null),
+      ));
+    }
+    const login = menuSwitch(
+      t("openAtLogin"), t("openAtLoginHint"), overview.openAtLogin,
+      () => api.setOpenAtLogin(!overview.openAtLogin),
+    );
+    login.id = "settings-login";
+    main.append(login);
+  }
+  main.append(menuItem(t("editConfig"), "", () => api.openConfig()));
+  return main;
+}
+
 function menu(overview: Overview | null): HTMLElement {
   const footer = el("footer");
   if (newVersion) footer.append(updateItem(newVersion));
   if (overview) {
-    const on = overview.openAtLogin;
     const paused = overview.paused;
     footer.append(menuSwitch(t("pause"), t("pauseHint"), paused, () => api.setPaused(!paused)));
-    footer.append(menuSwitch(t("openAtLogin"), t("openAtLoginHint"), on, () => api.setOpenAtLogin(!on)));
   }
+  const settings = el("button", "menu-item");
+  settings.id = "settings-open";
+  settings.type = "button";
+  settings.append(el("span", "", t("openSettings")), el("kbd", "", "⌘,"));
+  settings.addEventListener("click", () => showSettings(true));
   footer.append(
-    menuItem(t("editConfig"), "⌘,", () => api.openConfig()),
+    settings,
     menuItem(t("quit"), "⌘Q", () => api.quit()),
     legalLine(overview),
   );
@@ -1760,14 +1774,19 @@ function settle(page: HTMLElement): void {
   folds = open;
 }
 
-function render(overview: Overview | null, loadError = ""): void {
+function render(overview: Overview | null, loadError = "", terminals: Terminal[] | null = null): void {
+  const focusedId = document.activeElement?.id;
+  const focus = settingsFocus ?? (focusedId?.startsWith("settings-") ? focusedId : null);
+  settingsFocus = null;
   const page = el("div", "page");
-  page.append(header());
+  page.append(settingsOpen ? settingsHeader() : header());
 
   if (loadError) page.append(notice(loadError, "error"));
   if (errorText) page.append(notice(errorText, "error"));
 
-  if (overview) {
+  if (settingsOpen) {
+    page.append(settingsPage(overview, terminals));
+  } else if (overview) {
     assignHues(overview.profiles);
     if (overview.installedTools.length === 0) {
       page.append(notice(t("shimMissing")));
@@ -1820,36 +1839,50 @@ function render(overview: Overview | null, loadError = ""): void {
     if (overview.profiles.length > 0 && editorList && editorList.length > 0) {
       main.append(editorsSection(editorList, overview));
     }
-    if (overview.profiles.length > 0) main.append(terminalSection(overview));
     page.append(main);
   }
 
-  page.append(menu(overview));
+  if (!settingsOpen) page.append(menu(overview));
   root.replaceChildren(page);
   root.classList.remove("away");
   settle(page);
   // Rebuilding the page drops the cursor: put it back in the form.
-  page.querySelector<HTMLInputElement>(".name-input")?.focus();
+  if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
+  else page.querySelector<HTMLInputElement>(".name-input")?.focus();
   // The window takes the height of what it shows, like a native menu.
   void api.fit(Math.ceil(page.getBoundingClientRect().height));
 }
 
+let refreshId = 0;
+
 async function refresh(): Promise<void> {
+  const id = ++refreshId;
   let overview: Overview;
   try {
     overview = await api.overview();
   } catch (error) {
     // The config could not be read: say why instead of showing stale data.
-    render(null, String(error));
+    if (id === refreshId) render(null, String(error));
+    return;
+  }
+  if (id !== refreshId) return;
+  if (settingsOpen) {
+    try {
+      const terminals = await api.terminals();
+      if (id === refreshId) render(overview, "", terminals);
+    } catch (error) {
+      if (id === refreshId) render(overview, String(error));
+    }
     return;
   }
   render(overview);
+  const canRender = () => id === refreshId && !settingsOpen && !adding && !removing && !ruleDraft;
   // The limits are a few small files: read before the slow measures.
   try {
     const read = await api.limits();
     const changed = JSON.stringify(read) !== JSON.stringify([...limits.values()]);
     limits = new Map(read.map((found) => [found.name, found]));
-    if (changed && !adding && !removing && !ruleDraft) render(overview);
+    if (changed && canRender()) render(overview);
   } catch {
     // Keep the last reading.
   }
@@ -1858,7 +1891,7 @@ async function refresh(): Promise<void> {
     const found = await api.desktop();
     const changed = JSON.stringify(found) !== JSON.stringify(desktopNow);
     desktopNow = found;
-    if (changed && !adding && !removing && !ruleDraft) render(overview);
+    if (changed && canRender()) render(overview);
   } catch {
     // Keep the last list.
   }
@@ -1867,7 +1900,7 @@ async function refresh(): Promise<void> {
     const found = await api.editors();
     const changed = JSON.stringify(found) !== JSON.stringify(editorList);
     editorList = found;
-    if (changed && !adding && !removing && !ruleDraft) render(overview);
+    if (changed && canRender()) render(overview);
   } catch {
     // Keep the last list.
   }
@@ -1879,7 +1912,7 @@ async function refresh(): Promise<void> {
     .then((version) => {
       if (version === newVersion) return;
       newVersion = version;
-      if (!adding && !removing && !ruleDraft) render(overview);
+      if (canRender()) render(overview);
     })
     .catch(() => {
       // No answer is not worth a message.
@@ -1889,7 +1922,7 @@ async function refresh(): Promise<void> {
     const changed = JSON.stringify(measured) !== JSON.stringify(storage);
     storage = measured;
     // Not while a form is open: rebuilding the page would disturb typing.
-    if (changed && !adding && !removing && !ruleDraft) render(overview);
+    if (changed && canRender()) render(overview);
   } catch {
     // Sizes are a comfort, not worth an error message: keep the last ones.
   }
@@ -1898,7 +1931,7 @@ async function refresh(): Promise<void> {
     const read = await api.usage();
     const changed = JSON.stringify(read) !== JSON.stringify(usage);
     usage = read;
-    if (changed && !adding && !removing && !ruleDraft) render(overview);
+    if (changed && canRender()) render(overview);
   } catch {
     // Keep the last reading.
   }
@@ -1946,13 +1979,10 @@ window.addEventListener("keydown", (event) => {
       void api.quit();
     } else if (key === ",") {
       event.preventDefault();
-      api.openConfig().catch((error) => {
-        errorText = String(error);
-        errorAt = Date.now();
-        void refresh();
-      });
+      showSettings(true);
     } else if (key === "n" && !adding) {
       event.preventDefault();
+      settingsOpen = false;
       adding = true;
       removing = null;
       void refresh();
@@ -1961,7 +1991,10 @@ window.addEventListener("keydown", (event) => {
   }
   if (event.key !== "Escape") return;
   // Escape first backs out of a form or a question, then closes the window.
-  if (adding || removing || trashing || ruleDraft || removingRule !== null || switchingTo !== null) {
+  if (settingsOpen) {
+    event.preventDefault();
+    showSettings(false);
+  } else if (adding || removing || trashing || ruleDraft || removingRule !== null || switchingTo !== null) {
     closeForm();
     closeRuleForm();
     removing = null;

@@ -74,7 +74,8 @@ no line. The `claude` shim never does this: it makes no network request.
 - **Editors** (folded, shown when VS Code, Cursor or another editor built on
   VS Code is found): whether the Claude Code extension of each one goes
   through Orberus. Folded, it says how many still skip it.
-- **Terminal** (folded): the terminal that opens Claude Code or Codex.
+- **Settings** lets you choose the default profile, the terminal that opens
+  Claude Code or Codex, and whether Orberus starts when you log in.
 
 The last line of the window gives the app's version. The command has its
 own: `orberus --version`.
@@ -85,7 +86,7 @@ own: `orberus --version`.
 |---|---|
 | Open Claude Code or Codex in a profile | Click **Open** for Claude Code, or Codex if it is the only tool configured. Use the arrow next to **Open** to pick a specific tool, then choose the project folder |
 | Create a profile | "New profile…", or ⌘N |
-| Set the default profile | Hover the profile, then "Set as default" |
+| Set the default profile | Open **Settings** and choose **Default profile**. The Rules section shows which profile applies when no rule matches |
 | Create a rule | "New rule…" under the rules. Pick a folder to see which profile Orberus selects there and why. Choose where the rule applies (every repository of its owner, this repository, or the folder), the profile, and whether to lock it. The form explains when an existing rule would still take priority |
 | Remove a rule | Hover one of your own rules, then the bin icon and "Remove rule". Team rules cannot be removed |
 | Remove a profile | Hover the profile, then the bin icon. The row says what goes and what stays before you confirm |
@@ -95,9 +96,10 @@ own: `orberus --version`.
 | Pick the account by folder in an editor | Unfold "Editors" and click "Turn on" next to it: the same as [`orberus ide on`](editors.md) for that editor. "Turn off" undoes it. Reload the editor's window afterwards |
 | Pause Orberus | Turn on "Pause Orberus" at the bottom of the window. Installed shims skip all profile rules, including locked rules. Use "Resume" to re-enable them |
 | Update | When "Update to Orberus …" shows at the bottom of the window, click it: it opens the page that says how |
-| Stop the app from opening when you log in | Turn off "Start Orberus with my Mac" at the bottom of the window. Click it again to turn it back on |
-| Choose the terminal app | Unfold "Terminal" and click one. "System default" is the app macOS opens `.command` files with, usually Terminal |
-| Open the config file | ⌘, |
+| Stop the app from opening when you log in | In **Settings**, turn off **Start Orberus with my Mac** |
+| Choose the terminal app | In **Settings**, choose **Terminal**. **System default** is the app macOS opens `.command` files with, usually Terminal |
+| Open Settings | **Settings…** or ⌘, |
+| Open the config file | In **Settings**, click **Edit config file…** |
 | Quit | ⌘Q |
 
 Opening Claude Code or Codex from the app goes through the tool's shim.

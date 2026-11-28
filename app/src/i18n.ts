@@ -19,8 +19,6 @@ const en = {
   pickOpenTitle: "Choose a folder for {tool} with profile {name}",
   defaultProfile: "Default profile",
   defaultHint: "Used where no rule applies",
-  setDefault: "Set as default",
-  setDefaultHint: "Use {name} where no rule applies",
   removeProfileHint: "Remove {name}…",
   removeProfileLabel: "Remove {name}",
   removeAsk: "Remove {name}?",
@@ -241,11 +239,13 @@ const en = {
   terminal: "Terminal",
   terminalHint: "The terminal that opens Claude Code or Codex from a profile",
   systemDefault: "System default",
-  systemDefaultHint: "The app macOS opens .command files with: Terminal, unless you changed it",
-  lookingTerminals: "Looking for terminal apps…",
-  terminalsNote: "Listed: the installed apps that can run a script file.",
 
   // Menu and notices
+  settings: "Settings",
+  openSettings: "Settings…",
+  backToProfiles: "Back to profiles",
+  noDefaultProfile: "No default profile",
+  noProfiles: "No profiles",
   updateAvailable: "Update to Orberus {version}…",
   updateNew: "New",
   updateHint:
@@ -288,8 +288,6 @@ const fr: Record<Key, string> = {
   pickOpenTitle: "Choisir un dossier pour {tool} avec le profil {name}",
   defaultProfile: "Profil par défaut",
   defaultHint: "Utilisé là où aucune règle ne s'applique",
-  setDefault: "Définir par défaut",
-  setDefaultHint: "Utiliser {name} là où aucune règle ne s'applique",
   removeProfileHint: "Supprimer {name}…",
   removeProfileLabel: "Supprimer {name}",
   removeAsk: "Supprimer {name} ?",
@@ -509,11 +507,12 @@ const fr: Record<Key, string> = {
   terminal: "Terminal",
   terminalHint: "Le terminal utilisé pour ouvrir Claude Code ou Codex depuis un profil",
   systemDefault: "Choix du système",
-  systemDefaultHint:
-    "L'app avec laquelle macOS ouvre les fichiers .command : Terminal, sauf si vous l'avez changé",
-  lookingTerminals: "Recherche des apps de terminal…",
-  terminalsNote: "Listées : les apps installées qui savent lancer un fichier de script.",
 
+  settings: "Réglages",
+  openSettings: "Réglages…",
+  backToProfiles: "Retour aux profils",
+  noDefaultProfile: "Aucun profil par défaut",
+  noProfiles: "Aucun profil",
   updateAvailable: "Passer à Orberus {version}…",
   updateNew: "Nouveau",
   updateHint:
