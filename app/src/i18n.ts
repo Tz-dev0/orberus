@@ -11,10 +11,9 @@ const en = {
   appName: "Orberus",
 
   // Profiles
-  openClaude: "Claude Code…",
-  openCodex: "Codex…",
+  open: "Open",
+  chooseTool: "Choose a tool for profile {name}",
   notSignedIn: "Not signed in",
-  claudeAccount: "Claude Code · {account}",
   planHint: "This account's subscription: {plan}",
   openToolHint: "Open {tool} with profile {name}",
   pickOpenTitle: "Choose a folder for {tool} with profile {name}",
@@ -281,10 +280,9 @@ export type Key = keyof typeof en;
 const fr: Record<Key, string> = {
   appName: "Orberus",
 
-  openClaude: "Claude Code…",
-  openCodex: "Codex…",
+  open: "Ouvrir",
+  chooseTool: "Choisir un outil pour le profil {name}",
   notSignedIn: "Non connecté",
-  claudeAccount: "Claude Code · {account}",
   planHint: "Abonnement de ce compte : {plan}",
   openToolHint: "Ouvrir {tool} avec le profil {name}",
   pickOpenTitle: "Choisir un dossier pour {tool} avec le profil {name}",

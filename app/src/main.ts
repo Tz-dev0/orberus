@@ -18,6 +18,7 @@ import {
   type Rule,
   type RuleDraft,
   type StorageOverview,
+  type TerminalTool,
   type Terminal,
   type Usage,
   type UsageOverview,
@@ -227,10 +228,105 @@ function removeRow(profile: Profile, overview: Overview): HTMLElement {
   return row;
 }
 
+function profileLaunch(name: string, tools: TerminalTool[]): HTMLElement {
+  const toolName = (tool: TerminalTool) => tool === "claude" ? "Claude Code" : "Codex";
+  const defaultTool = tools.includes("claude") ? "claude" : "codex";
+
+  const split = el("div", "profile-launch");
+  const open = el("button", "go", t("open"));
+  open.title = t("openToolHint", { tool: toolName(defaultTool), name });
+  open.setAttribute("aria-label", open.title);
+
+  const toggle = el("button", "go launch-toggle");
+  toggle.type = "button";
+  toggle.title = t("chooseTool", { name });
+  toggle.setAttribute("aria-label", toggle.title);
+  toggle.setAttribute("aria-haspopup", "menu");
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.append(icon("chevron"));
+
+  const menu = el("div", "launch-menu");
+  menu.id = `launch-menu-${name}`;
+  menu.setAttribute("role", "menu");
+  menu.setAttribute("aria-label", toggle.title);
+  menu.hidden = true;
+  toggle.setAttribute("aria-controls", menu.id);
+
+  const close = (restoreFocus = false) => {
+    menu.hidden = true;
+    toggle.setAttribute("aria-expanded", "false");
+    if (restoreFocus) toggle.focus();
+  };
+  const launch = async (tool: TerminalTool) => {
+    close();
+    open.disabled = toggle.disabled = true;
+    open.classList.add("busy");
+    try {
+      await api.openTool(tool, name, t("pickOpenTitle", { tool: toolName(tool), name }));
+    } finally {
+      open.disabled = toggle.disabled = false;
+    }
+  };
+  onClick(open, () => launch(defaultTool));
+  const choices = tools.map((tool) => {
+    const choice = el("button", "launch-choice", toolName(tool));
+    choice.setAttribute("role", "menuitem");
+    choice.tabIndex = -1;
+    onClick(choice, async () => {
+      close(true);
+      await launch(tool);
+    });
+    return choice;
+  });
+  menu.append(...choices);
+  // Keep focus in the menu until the click is delivered, including in WebKit.
+  menu.addEventListener("pointerdown", (event) => event.preventDefault());
+  const reveal = (last = false) => {
+    menu.hidden = false;
+    toggle.setAttribute("aria-expanded", "true");
+    choices[last ? choices.length - 1 : 0]?.focus();
+  };
+  toggle.addEventListener("click", () => {
+    if (menu.hidden) reveal();
+    else close(true);
+  });
+  split.addEventListener("focusout", (event) => {
+    if (!(event.relatedTarget instanceof Node) || !split.contains(event.relatedTarget)) close();
+  });
+  split.addEventListener("keydown", (event) => {
+    if (menu.hidden) {
+      if (event.target === toggle && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+        event.preventDefault();
+        reveal(event.key === "ArrowUp");
+      }
+      return;
+    }
+    const index = choices.findIndex((choice) => choice === event.target);
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      close(true);
+    } else if (event.key === "Tab") {
+      close(true);
+    } else if (event.key === "Home" || event.key === "End") {
+      event.preventDefault();
+      choices[event.key === "Home" ? 0 : choices.length - 1]?.focus();
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const next = index + (event.key === "ArrowDown" ? 1 : -1);
+      choices[(next + choices.length) % choices.length]?.focus();
+    }
+  });
+  split.append(open, toggle, menu);
+  return split;
+}
+
 function profileRow(profile: Profile, overview: Overview): HTMLElement {
   if (removing === profile.name) return removeRow(profile, overview);
   const row = keyed(el("li", "profile"), `profile:${profile.name}`);
   row.style.setProperty("--hue", hue(profile.name));
+  const hasClaude = overview.installedTools.includes("claude");
+  if (hasClaude && !profile.account) row.classList.add("signed-out");
   if (profile.isDefault) row.classList.add("is-default");
 
   const content = el("div", "profile-content");
@@ -245,41 +341,31 @@ function profileRow(profile: Profile, overview: Overview): HTMLElement {
     title.append(plan);
   }
   who.append(title);
-  if (profile.account || overview.installedTools.includes("claude")) {
-    who.append(el("span", "account", t("claudeAccount", { account: profile.account ?? t("notSignedIn") })));
-  }
-  if (overview.installedTools.length > 0) {
-    const actions = el("div", "profile-actions");
-    for (const tool of overview.installedTools) {
-      const toolName = tool === "claude" ? "Claude Code" : "Codex";
-      const open = el("button", "go", tool === "claude" ? t("openClaude") : t("openCodex"));
-      const hint = t("openToolHint", { tool: toolName, name: profile.name });
-      open.title = hint;
-      open.setAttribute("aria-label", hint);
-      onClick(open, async () => {
-        await api.openTool(tool, profile.name, t("pickOpenTitle", { tool: toolName, name: profile.name }));
-      });
-      actions.append(open);
-    }
-    who.append(actions);
+  if (profile.account || hasClaude) {
+    const account = el("span", "account", profile.account ?? t("notSignedIn"));
+    if (profile.account) account.title = profile.account;
+    who.append(account);
   }
   content.append(who);
   row.append(content);
 
+  const actions = el("div", "profile-controls");
+  if (overview.installedTools.length > 0) {
+    actions.append(profileLaunch(profile.name, overview.installedTools));
+  }
+  const management = el("div", "profile-management");
   if (profile.isDefault) {
     // Named after the profile: when the default moves, the tag and the
     // ring around the seal arrive on the new one.
     const tag = keyed(el("span", "default-tag", t("default")), `default:${profile.name}`);
     tag.title = t("defaultHint");
-    row.append(tag);
-  }
-
-  if (!profile.isDefault) {
+    management.append(tag);
+  } else {
     // Words and not an icon: an icon alone did not say what it would do.
     const set = el("button", "set-default", t("setDefault"));
     set.title = t("setDefaultHint", { name: profile.name });
     onClick(set, () => api.setDefault(profile.name));
-    row.append(set);
+    management.append(set);
   }
 
   // Nothing is removed on this click: the row first asks to confirm.
@@ -293,7 +379,9 @@ function profileRow(profile: Profile, overview: Overview): HTMLElement {
     closeForm();
     render(overview);
   });
-  row.append(remove);
+  management.append(remove);
+  actions.append(management);
+  row.append(actions);
   return row;
 }
 

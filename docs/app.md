@@ -83,7 +83,7 @@ own: `orberus --version`.
 
 | Action | How |
 |---|---|
-| Open Claude Code or Codex in a profile | Click **Claude Code…** or **Codex…** on the profile and pick the project folder. Orberus opens the tool there in your chosen terminal |
+| Open Claude Code or Codex in a profile | Click **Open** for Claude Code, or Codex if it is the only tool configured. Use the arrow next to **Open** to pick a specific tool, then choose the project folder |
 | Create a profile | "New profile…", or ⌘N |
 | Set the default profile | Hover the profile, then "Set as default" |
 | Create a rule | "New rule…" under the rules. Pick a folder to see which profile Orberus selects there and why. Choose where the rule applies (every repository of its owner, this repository, or the folder), the profile, and whether to lock it. The form explains when an existing rule would still take priority |
