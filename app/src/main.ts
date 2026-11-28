@@ -340,6 +340,11 @@ function profileRow(profile: Profile, overview: Overview): HTMLElement {
     plan.title = t("planHint", { plan: profile.plan });
     title.append(plan);
   }
+  if (profile.isDefault) {
+    const tag = keyed(el("span", "default-tag", t("defaultProfile")), `default:${profile.name}`);
+    tag.title = t("defaultHint");
+    title.append(tag);
+  }
   who.append(title);
   if (profile.account || hasClaude) {
     const account = el("span", "account", profile.account ?? t("notSignedIn"));
@@ -354,13 +359,7 @@ function profileRow(profile: Profile, overview: Overview): HTMLElement {
     actions.append(profileLaunch(profile.name, overview.installedTools));
   }
   const management = el("div", "profile-management");
-  if (profile.isDefault) {
-    // Named after the profile: when the default moves, the tag and the
-    // ring around the seal arrive on the new one.
-    const tag = keyed(el("span", "default-tag", t("default")), `default:${profile.name}`);
-    tag.title = t("defaultHint");
-    management.append(tag);
-  } else {
+  if (!profile.isDefault) {
     // Words and not an icon: an icon alone did not say what it would do.
     const set = el("button", "set-default", t("setDefault"));
     set.title = t("setDefaultHint", { name: profile.name });
