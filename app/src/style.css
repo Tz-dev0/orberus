@@ -315,7 +315,8 @@ h1 {
   }
 }
 
-.profile-open {
+.profile-open,
+.profile-content {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -323,6 +324,17 @@ h1 {
   gap: 10px;
   padding: 7px 8px;
   border-radius: 7px;
+}
+
+.profile-content {
+  align-items: flex-start;
+}
+
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 4px;
 }
 
 .profile-open:active {
@@ -369,7 +381,7 @@ h1 {
 
 /* While a click is being answered (the folder picker is open), rings
    leave the seal like ripples. */
-.profile-open.busy .seal::after {
+.profile:has(.go.busy) .seal::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -438,9 +450,9 @@ h1 {
   box-shadow: inset 0 0 0 1px var(--line);
 }
 
-.profile-open:hover .go,
-.profile-open:focus-visible .go,
-.profile-open.busy .go {
+.go:hover,
+.go:focus-visible,
+.go.busy {
   background: var(--hue);
   color: var(--on-seal);
   box-shadow: none;

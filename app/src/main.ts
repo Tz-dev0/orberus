@@ -231,12 +231,10 @@ function profileRow(profile: Profile, overview: Overview): HTMLElement {
   if (removing === profile.name) return removeRow(profile, overview);
   const row = keyed(el("li", "profile"), `profile:${profile.name}`);
   row.style.setProperty("--hue", hue(profile.name));
-  if (!profile.account) row.classList.add("signed-out");
   if (profile.isDefault) row.classList.add("is-default");
 
-  // The whole left part is the main action: start Claude Code there.
-  const open = el("button", "profile-open");
-  open.append(el("span", "seal", profile.name.slice(0, 1).toUpperCase()));
+  const content = el("div", "profile-content");
+  content.append(el("span", "seal", profile.name.slice(0, 1).toUpperCase()));
   const who = el("span", "who");
   const title = el("span", "name-line");
   title.append(el("span", "name", profile.name));
@@ -246,14 +244,27 @@ function profileRow(profile: Profile, overview: Overview): HTMLElement {
     plan.title = t("planHint", { plan: profile.plan });
     title.append(plan);
   }
-  who.append(title, el("span", "account", profile.account ?? t("notSignedIn")));
-  // The "…" says a question comes first: which project folder.
-  open.append(who, el("span", "go", profile.account ? t("open") : t("signIn")));
-  open.title = profile.account ? t("openHint", { account: profile.account }) : t("signInHint");
-  onClick(open, async () => {
-    await api.openClaude(profile.name, t("pickOpenTitle", { name: profile.name }));
-  });
-  row.append(open);
+  who.append(title);
+  if (profile.account || overview.installedTools.includes("claude")) {
+    who.append(el("span", "account", t("claudeAccount", { account: profile.account ?? t("notSignedIn") })));
+  }
+  if (overview.installedTools.length > 0) {
+    const actions = el("div", "profile-actions");
+    for (const tool of overview.installedTools) {
+      const toolName = tool === "claude" ? "Claude Code" : "Codex";
+      const open = el("button", "go", tool === "claude" ? t("openClaude") : t("openCodex"));
+      const hint = t("openToolHint", { tool: toolName, name: profile.name });
+      open.title = hint;
+      open.setAttribute("aria-label", hint);
+      onClick(open, async () => {
+        await api.openTool(tool, profile.name, t("pickOpenTitle", { tool: toolName, name: profile.name }));
+      });
+      actions.append(open);
+    }
+    who.append(actions);
+  }
+  content.append(who);
+  row.append(content);
 
   if (profile.isDefault) {
     // Named after the profile: when the default moves, the tag and the
@@ -288,6 +299,7 @@ function profileRow(profile: Profile, overview: Overview): HTMLElement {
 
 /** The last line of the profile list: a way to add one. */
 function newProfileRow(overview: Overview): HTMLElement {
+  const canReuseLogin = overview.canReuseLogin && overview.installedTools.includes("claude");
   // A color no existing profile wears, so the form stands apart.
   const taken = new Set(assignHues(overview.profiles));
   const nextHue = HUES[freeHue("", taken)];
@@ -304,7 +316,7 @@ function newProfileRow(overview: Overview): HTMLElement {
       adding = true;
       removing = null;
       // The first profile is usually the login already on this Mac.
-      draftReuse = overview.canReuseLogin && overview.profiles.length === 0;
+      draftReuse = canReuseLogin && overview.profiles.length === 0;
       render(overview);
     });
     row.append(open);
@@ -336,7 +348,7 @@ function newProfileRow(overview: Overview): HTMLElement {
   line.append(seal, input);
   form.append(line);
 
-  if (overview.canReuseLogin) {
+  if (canReuseLogin) {
     const label = el("label", "form-check");
     const box = el("input");
     box.type = "checkbox";
@@ -370,7 +382,7 @@ function newProfileRow(overview: Overview): HTMLElement {
     event.preventDefault();
     create.disabled = true;
     try {
-      await api.addProfile(draftName, draftReuse);
+      await api.addProfile(draftName, canReuseLogin && draftReuse);
       closeForm();
     } catch (error) {
       formError = String(error);
@@ -1670,7 +1682,7 @@ function render(overview: Overview | null, loadError = ""): void {
 
   if (overview) {
     assignHues(overview.profiles);
-    if (!overview.shimInstalled) {
+    if (overview.installedTools.length === 0) {
       page.append(notice(t("shimMissing")));
     }
     if (overview.paused) page.append(pausedNotice());
