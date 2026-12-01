@@ -151,8 +151,24 @@ any copy that is running. Two cases leave one behind:
   again, so what runs in it stops. A switch away from a Claude Desktop in
   daily use, and back, was tried; signing in on a second data folder was
   not. See [desktop.md](desktop.md#what-was-tried).
-- **macOS only** for now. `clean` and `remove --purge` rely on the macOS Trash
-  and keychain.
+- **Codex CLI is in development.** The folder rules apply to `codex` and
+  `orberus run --tool codex`, but:
+  - signing in with two real accounts has not been tried yet;
+  - each profile starts with its own empty Codex home, including the one
+    that reuses `~/.claude`, so you sign in to Codex once per profile;
+  - with a remote workspace (`--remote`, `codex agents`), the folder given
+    with `-C` or `--cd` is on the server, but Orberus judges it as a folder
+    on this Mac;
+  - `setup` does not install the `codex` shim on Windows.
+- **Windows is in development.** The command builds there and a manual CI
+  run passes its unit tests and `scripts/smoke.sh`, but:
+  - the shim is a copy of the binary, so it does not follow updates and
+    `doctor` does not recognize it as the shim
+    ([#49](https://github.com/Tz-dev0/orberus/issues/49));
+  - the shim in front of a real Claude Code, the `PATH` setup, `clean`,
+    `remove --purge` and the menu bar app were never tried there.
+- **macOS only** for everything else. `clean` and `remove --purge` rely on
+  the macOS Trash and keychain.
 - **`setup` writes the `PATH` line for zsh and bash only.** With another
   shell, add it yourself.
 - **A script that reads no shell config at all** (`#!/bin/sh`, a `cron` job,

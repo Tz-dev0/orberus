@@ -354,6 +354,10 @@ orberus run --profile work -- --resume  # what follows -- goes to claude
 
 ### Codex CLI
 
+Codex CLI support is in development: signing in with two real accounts has
+not been tried yet. See the [known limits](troubleshooting.md#known-limits)
+before relying on it.
+
 Install Codex CLI and run these commands from the project folder.
 
 ```sh
