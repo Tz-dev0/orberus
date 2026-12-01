@@ -288,8 +288,7 @@ h1 {
 }
 
 .profile.enter .who,
-.profile.enter .go,
-.profile.enter .default-tag {
+.profile.enter .go {
   animation: rise 0.24s var(--ease) backwards;
   animation-delay: calc(min(var(--i, 0), 16) * var(--step) * 2 + 70ms);
 }
@@ -298,8 +297,7 @@ h1 {
 .profile,
 .go,
 .menu-item,
-.remove,
-.set-default {
+.remove {
   transition:
     background-color 0.12s ease-out,
     color 0.12s ease-out,
@@ -315,7 +313,8 @@ h1 {
   }
 }
 
-.profile-open {
+.profile-open,
+.profile-content {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -347,7 +346,6 @@ h1 {
   transition: transform 0.14s var(--spring);
 }
 
-/* Pressed like a stamp while the button is held. */
 .profile-open:active .seal {
   transform: scale(0.9);
 }
@@ -362,14 +360,9 @@ h1 {
   border: 1.5px solid color-mix(in srgb, var(--hue) 70%, transparent);
 }
 
-/* When the default moves to another profile, the ring closes in on it. */
-.profile:has(.default-tag.enter) .seal::before {
-  animation: stamp 0.4s var(--spring) backwards;
-}
-
 /* While a click is being answered (the folder picker is open), rings
    leave the seal like ripples. */
-.profile-open.busy .seal::after {
+.profile:has(.go.busy) .seal::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -418,89 +411,105 @@ h1 {
 .account {
   font-size: 11px;
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
-.name,
-.account {
+.name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* What a click does. Quiet at rest, in the profile's color under the pointer. */
-.go {
+.profile-controls {
   flex: none;
+  display: grid;
+  justify-items: end;
+  padding: 5px 8px 5px 0;
+}
+
+.profile-launch {
+  position: relative;
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.profile:has(.launch-menu:not([hidden])) {
+  z-index: 1;
+}
+
+.go {
   font-size: 11px;
   font-weight: 600;
-  padding: 3px 9px;
-  border-radius: 999px;
+  padding: 4px 7px;
+  border-radius: 5px 0 0 5px;
   color: var(--muted);
-  box-shadow: inset 0 0 0 1px var(--line);
 }
 
-.profile-open:hover .go,
-.profile-open:focus-visible .go,
-.profile-open.busy .go {
+.go:hover,
+.go:focus-visible,
+.go.busy {
   background: var(--hue);
   color: var(--on-seal);
-  box-shadow: none;
 }
 
-.default-tag {
-  flex: none;
-  font-size: 11px;
-  margin: 0 8px 0 2px;
+.launch-toggle {
+  padding: 4px 5px;
+  border-inline-start: 1px solid var(--line);
+  border-radius: 0 5px 5px 0;
 }
 
-.default-tag {
-  color: var(--muted);
+.launch-toggle .icon {
+  display: block;
+  width: 12px;
+  height: 12px;
+  transform: rotate(90deg);
 }
 
-/* Offered only on the row being pointed at, or reached with the keyboard. */
-.set-default {
+.launch-toggle[aria-expanded="true"] {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.launch-menu {
   position: absolute;
-  opacity: 0;
-  pointer-events: none;
-  flex: none;
-  font-size: 11px;
-  color: var(--muted);
-  padding: 3px 6px;
-  border-radius: 5px;
+  z-index: 1;
+  inset-block-start: calc(100% + 4px);
+  inset-inline-end: 0;
+  min-width: 112px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--stand-in);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.18);
+}
+
+.launch-choice {
+  display: block;
+  width: 100%;
+  padding: 4px 8px;
+  border-radius: 4px;
+  text-align: start;
   white-space: nowrap;
 }
 
-.profile:hover .set-default,
-.profile:focus-within .set-default {
-  position: static;
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.set-default:hover {
-  color: var(--text);
+.launch-choice:hover,
+.launch-choice:focus-visible {
   background: var(--hover);
 }
 
-.profile:hover .default-tag,
-.profile:focus-within .default-tag {
-  margin-right: 2px;
-}
-
-/* The bin: to remove a profile, or to send a conversation to the Trash. */
+/* Keep the layout stable when these actions appear on hover or focus. */
 .remove {
-  position: absolute;
   opacity: 0;
   pointer-events: none;
   flex: none;
   display: flex;
   padding: 4px;
-  margin-right: 6px;
   border-radius: 5px;
 }
 
 .profile:hover .remove,
 .profile:focus-within .remove {
-  position: static;
   opacity: 1;
   pointer-events: auto;
 }
@@ -1420,6 +1429,68 @@ h2 {
 }
 
 /* -------------------------------------------------------- notices and menu */
+
+.settings-header {
+  padding-inline-start: 4px;
+}
+
+.settings-header h1 {
+  color: var(--text);
+  font-size: 13px;
+}
+
+.settings-back {
+  padding: 4px;
+  border-radius: 5px;
+}
+
+.settings-back:hover {
+  background: var(--hover);
+}
+
+.settings-back .icon {
+  display: block;
+  transform: rotate(180deg);
+}
+
+.settings-page {
+  padding: 0 4px 4px;
+}
+
+.settings-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 8px;
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings-choice label {
+  font-weight: 600;
+}
+
+.settings-select {
+  width: 100%;
+  font: inherit;
+  color: var(--text);
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 3px 5px;
+}
+
+.settings-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.settings-page .menu-item {
+  width: 100%;
+  min-height: 30px;
+}
 
 .notice {
   margin: 2px 2px 6px;

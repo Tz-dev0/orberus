@@ -86,7 +86,6 @@ pub struct RuleView {
 pub struct Overview {
     pub profiles: Vec<ProfileView>,
     pub rules: Vec<RuleView>,
-    pub shim_installed: bool,
     pub installed_tools: Vec<TerminalTool>,
     /// True while no profile reuses `~/.claude`: a new one may take it.
     pub can_reuse_login: bool,
@@ -506,15 +505,13 @@ pub fn overview(env: &Env) -> Result<Overview> {
         })
         .collect();
 
-    let installed_tools: Vec<_> = TerminalTool::ALL
-        .into_iter()
-        .filter(|tool| tool.installed_shim(env).is_some())
-        .collect();
     Ok(Overview {
         profiles,
         rules,
-        shim_installed: installed_tools.contains(&TerminalTool::Claude),
-        installed_tools,
+        installed_tools: TerminalTool::ALL
+            .into_iter()
+            .filter(|tool| tool.installed_shim(env).is_some())
+            .collect(),
         can_reuse_login: config::native_profile(config).is_none(),
         terminal: terminal(env).map(|app| app_name(&app)),
         // Without a known program (which never happens in practice), the
