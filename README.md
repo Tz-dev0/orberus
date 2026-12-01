@@ -31,11 +31,11 @@ and a locked rule refuses the wrong one.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/platforms-dark.svg">
-    <img src="docs/images/platforms-light.svg" width="840" alt="Works today: Claude Code, Claude Desktop account switching, and Codex CLI via orberus run, on macOS (Apple Silicon and Intel). Coming next: Windows.">
+    <img src="docs/images/platforms-light.svg" width="840" alt="Works today: Claude Code and Claude Desktop account switching, on macOS (Apple Silicon and Intel). In development: Codex CLI and Windows.">
   </picture>
 </p>
 
-A solid tile works today; a dashed one is planned, with no date yet. The
+A solid tile works today; a dashed one is in development, with no date yet. The
 logos belong to their owners and only say what Orberus works with.
 
 - **Claude Code on macOS** is what Orberus was made for: the account is
@@ -46,12 +46,16 @@ logos belong to their owners and only say what Orberus works with.
   Claude Desktop in daily use, and back, works; signing in on a second data
   folder was not tried yet. Orberus also reads the plan usage Claude Desktop
   notes, for the limits. See [docs/desktop.md](docs/desktop.md).
-- **Codex CLI**: `orberus run --tool codex` applies the same folder rules.
-  `orberus setup` detects Codex CLI and installs its shim so typing `codex`
-  applies the same rules.
-  See [Codex CLI commands](docs/commands.md#codex-cli).
-- **Windows**: the command builds and passes its tests there, but it was
-  never tried in front of a real Claude Code. Not supported yet.
+- **Codex CLI** (in development): `orberus run --tool codex` and the `codex`
+  shim that `orberus setup` installs apply the same folder rules. Signing in
+  with two real accounts has not been tried yet, and each profile starts
+  with its own empty Codex home, including the one that reuses `~/.claude`.
+  See [Codex CLI commands](docs/commands.md#codex-cli) and the
+  [known limits](docs/troubleshooting.md#known-limits).
+- **Windows** (in development): the command builds and passes its tests
+  there, but it was never tried in front of a real Claude Code, and the shim
+  is a copy of the binary that does not follow updates. See the
+  [known limits](docs/troubleshooting.md#known-limits).
 
 ## Features
 
