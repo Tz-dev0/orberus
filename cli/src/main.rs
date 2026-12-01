@@ -298,8 +298,23 @@ fn main() -> ExitCode {
     }
 }
 
+#[cfg(unix)]
+fn stop_quietly_when_output_closes(stop: bool) {
+    let action = if stop { libc::SIG_DFL } else { libc::SIG_IGN };
+    unsafe {
+        libc::signal(libc::SIGPIPE, action);
+    }
+}
+
+#[cfg(not(unix))]
+fn stop_quietly_when_output_closes(_stop: bool) {}
+
 fn cli() -> Result<i32> {
+    stop_quietly_when_output_closes(true);
     let cli = Cli::parse();
+    if matches!(cli.command, Some(Command::Statusline)) {
+        stop_quietly_when_output_closes(false);
+    }
     let env = Env::from_process()?;
     // One `Ui` for the whole command, lent (`&ui`) to whoever prints.
     let ui = Ui::new();
