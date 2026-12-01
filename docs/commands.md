@@ -179,7 +179,7 @@ check the Codex shim and its underlying binary.
 ✓ real Claude Code is found
   /opt/homebrew/bin/claude
 ✓ at least one profile exists
-✓ default profile exists
+✓ the default profile, when set, exists
 ✓ every rule points to an existing profile
 ✓ CLAUDE_CONFIG_DIR is not set by something else
 ! the Claude Code extension skips Orberus in VS Code

@@ -520,6 +520,32 @@ fn refused(world: &World, cwd: &Path, args: &[&str]) -> String {
 }
 
 #[test]
+fn remove_counts_the_rules_it_takes_with_it() {
+    let world = World::new();
+    let home = world.home.clone();
+    world.ok(&home, &["add", "work"]);
+    world.ok(&home, &["rule", "add", "--path", "~/a", "-p", "work"]);
+    let one = text(&world.orberus(&home, &["remove", "work"]));
+    assert!(one.contains("1 of your rules points to 'work'"), "{one}");
+
+    world.ok(&home, &["rule", "add", "--path", "~/b", "-p", "work"]);
+    let two = text(&world.orberus(&home, &["remove", "work"]));
+    assert!(two.contains("2 of your rules point to 'work'"), "{two}");
+}
+
+#[test]
+fn doctor_does_not_claim_a_default_profile_without_one() {
+    let world = World::new();
+    let home = world.home.clone();
+    let doctor = text(&world.orberus(&home, &["doctor"]));
+    assert!(
+        doctor.contains("the default profile, when set, exists"),
+        "{doctor}"
+    );
+    assert!(!doctor.contains("✓ default profile exists"), "{doctor}");
+}
+
+#[test]
 fn profiles_and_rules_can_be_listed_and_removed() {
     let world = World::new();
     let home = world.home.clone();
