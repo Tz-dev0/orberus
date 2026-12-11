@@ -344,11 +344,11 @@ Bug reports, ideas and pull requests are welcome. See
 
 ## Contributors
 
-<table>
-  <tr>
-    <td align="center"><a href="https://github.com/el-hack"><img src="https://github.com/el-hack.png?size=120" width="60" height="60" alt=""><br><sub>Aristide</sub></a></td>
-  </tr>
-</table>
+<p>
+<a href="https://github.com/el-hack"><img src="docs/images/contributors/el-hack.svg" width="104" height="96" alt="Aristide"></a>
+<a href="https://github.com/ClichyMercury"><img src="docs/images/contributors/ClichyMercury.svg" width="104" height="96" alt="GAEL SASSAN"></a>
+<a href="https://github.com/AbdelRaoufkone"><img src="docs/images/contributors/AbdelRaoufkone.svg" width="104" height="96" alt="AbdiRak"></a>
+</p>
 
 ## License
 
