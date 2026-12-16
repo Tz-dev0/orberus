@@ -166,18 +166,20 @@ export interface UsageOverview {
   flagged: number;
 }
 
+export type TerminalTool = "claude" | "codex";
+
 export interface Overview {
   profiles: Profile[];
   rules: Rule[];
-  shimInstalled: boolean;
+  installedTools: TerminalTool[];
   /** True while no profile reuses ~/.claude: a new one may take it. */
   canReuseLogin: boolean;
-  /** The terminal app chosen to open Claude Code in; null leaves it to
+  /** The terminal app chosen to open tools in; null leaves it to
    *  macOS. */
   terminal: string | null;
   /** True when macOS opens the app at login. */
   openAtLogin: boolean;
-  /** True while Orberus is paused: claude starts as if it was not installed. */
+  /** True while Orberus starts tools without a profile. */
   paused: boolean;
   /** The version of the app. */
   version: string;
@@ -281,9 +283,9 @@ export interface Api {
   trashConversation(name: string, id: string): Promise<void>;
   /** Sets how many days the profile keeps its conversations. */
   setRetention(name: string, days: number): Promise<void>;
-  /** Asks for a project folder, then opens Claude Code there in a terminal.
+  /** Asks for a project folder, then opens the tool there in a terminal.
    *  Resolves to false when the folder choice is cancelled. */
-  openClaude(name: string, title: string): Promise<boolean>;
+  openTool(tool: TerminalTool, name: string, title: string): Promise<boolean>;
   /** Names the "Quit" line of the menu under a right click on the icon. */
   setQuitLabel(label: string): Promise<void>;
   /** The terminal apps that can be chosen. */
@@ -338,7 +340,7 @@ const tauri: Api = {
   trashConversation: (name, id) => invoke("trash_conversation", { name, id }),
   setRetention: (name, days) => invoke("set_retention", { name, days }),
   removeProfile: (name, purge) => invoke("remove_profile", { name, purge }),
-  openClaude: (name, title) => invoke<boolean>("open_claude", { name, title }),
+  openTool: (tool, name, title) => invoke<boolean>("open_tool", { tool, name, title }),
   setQuitLabel: (label) => invoke("set_quit_label", { label }),
   terminals: () => invoke<Terminal[]>("terminals"),
   setTerminal: (path) => invoke("set_terminal", { path }),
@@ -360,6 +362,8 @@ const tauri: Api = {
 // `npm run dev`. It makes the layout easy to work on without the app shell.
 function preview(): Api {
   const day = 86_400;
+  const params = new URLSearchParams(location.search);
+  const onlyTool = params.get("tool");
   const talks: Record<string, Conversation[]> = {
     perso: [
       { id: "a1", title: "Check the invoices export", folder: "~/Desktop", idleSecs: 2 * day, size: 815e6, inUse: false },
@@ -378,14 +382,14 @@ function preview(): Api {
   });
   // The profile Claude Desktop is on, in the preview. `?desktopclosed` in
   // the address: Claude Desktop is not running.
-  let desktopOn: string | null = new URLSearchParams(location.search).has("desktopclosed") ? null : "perso";
+  let desktopOn: string | null = params.has("desktopclosed") ? null : "perso";
   const editorSample: Editor[] = [
     editor("Cursor", "absent"),
     editor("VS Code", "off"),
     editor("Windsurf", "other", "/opt/acme/claude-wrap"),
   ];
   const state: Overview = {
-    shimInstalled: true,
+    installedTools: onlyTool === "codex" || onlyTool === "claude" ? [onlyTool] : ["claude", "codex"],
     canReuseLogin: false,
     terminal: null,
     // On by default, as in the real app.
@@ -606,7 +610,7 @@ function preview(): Api {
         (rule) => rule.profile !== name || rule.source === "team.toml",
       );
     },
-    openClaude: async (name) => {
+    openTool: async (_tool, name) => {
       if (name === "client") throw "Preview only: a browser cannot open a terminal.";
       return true;
     },

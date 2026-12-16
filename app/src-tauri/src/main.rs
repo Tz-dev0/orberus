@@ -250,12 +250,6 @@ async fn open_tool(
     Ok(true)
 }
 
-/// Called by the existing profile button.
-#[tauri::command]
-async fn open_claude(app: AppHandle, name: String, title: String) -> Result<bool, String> {
-    open_tool(app, data::TerminalTool::Claude, name, title).await
-}
-
 /// `async`: finding the terminal apps reads the Applications folders.
 #[tauri::command]
 async fn terminals() -> Result<Vec<data::TerminalView>, String> {
@@ -469,7 +463,6 @@ fn main() {
             set_paused,
             update,
             open_update_page,
-            open_claude,
             open_tool,
             open_config,
             set_quit_label,
