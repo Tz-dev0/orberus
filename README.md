@@ -99,7 +99,7 @@ Orberus needs macOS (Apple Silicon or Intel) and
 [Claude Code](https://claude.com/claude-code) already
 installed.
 
-**Install**
+**Install the command**
 
 ```sh
 mkdir -p ~/.orberus/bin
@@ -111,6 +111,19 @@ curl -fsSL https://github.com/Tz-dev0/orberus/releases/latest/download/orberus-c
 `setup` installs the `claude` shim next to `orberus` and offers to add that
 folder to your `PATH`. Open a new terminal afterwards. Other ways to install,
 and how to update or uninstall, are in [docs/installation.md](docs/installation.md).
+
+**Install the menu bar app** (optional)
+
+The command above does not include it:
+
+```sh
+curl -fsSL https://github.com/Tz-dev0/orberus/releases/latest/download/orberus-app-macos-universal.tar.gz \
+  | tar -xz -C /Applications
+open /Applications/Orberus.app
+```
+
+Use `curl` rather than a browser: the app is not signed yet, and macOS blocks
+an unsigned app that a browser downloaded.
 
 **Create your profiles**
 
@@ -281,7 +294,8 @@ editors, and a button to open Claude Code in a profile. It speaks English and
 French, and opens by itself when you log in unless you turn that off.
 
 It reads and writes the same config as the CLI and is optional: `claude`
-picks the account by folder whether the app is open or not. See
+picks the account by folder whether the app is open or not. It is installed
+separately, see [Quick start](#quick-start); what it does is in
 [docs/app.md](docs/app.md).
 
 ## Safety
