@@ -198,8 +198,9 @@ pub(crate) fn remove(
         .count();
 
     if own_rules > 0 {
+        let verb = if own_rules == 1 { "points" } else { "point" };
         ui.warning(&format!(
-            "{own_rules} of your rules point to '{name}' and will be removed too"
+            "{own_rules} of your rules {verb} to '{name}' and will be removed too"
         ));
     }
     if team_rules > 0 {

@@ -108,7 +108,11 @@ pub(crate) fn doctor(ui: &Ui, env: &Env, tool: &tool::Tool) -> Result<i32> {
         Some(name) => loaded.config.profiles.contains_key(name),
         None => true,
     };
-    check(default_ok, "default profile exists", "run: orberus default");
+    check(
+        default_ok,
+        "the default profile, when set, exists",
+        "run: orberus default",
+    );
     let rules_ok = loaded
         .rules()
         .all(|(rule, _)| loaded.config.profiles.contains_key(&rule.profile));
